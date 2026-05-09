@@ -1,0 +1,146 @@
+-- Users table
+CREATE TABLE users (
+  id SERIAL PRIMARY KEY,
+  email VARCHAR(255) UNIQUE NOT NULL,
+  password VARCHAR(255) NOT NULL,
+  pseudonym VARCHAR(30) UNIQUE NOT NULL,
+  role VARCHAR(20) DEFAULT 'student' CHECK (role IN ('student','professional','admin')),
+  profile_photo TEXT,
+  banned_until TIMESTAMP,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Posts table
+CREATE TABLE posts (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  content TEXT NOT NULL,
+  image TEXT,
+  category VARCHAR(50) NOT NULL,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Comments table
+CREATE TABLE comments (
+  id SERIAL PRIMARY KEY,
+  post_id INTEGER REFERENCES posts(id) ON DELETE CASCADE,
+  user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  content TEXT NOT NULL,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Reactions table (like, love, support)
+CREATE TABLE reactions (
+  id SERIAL PRIMARY KEY,
+  post_id INTEGER REFERENCES posts(id) ON DELETE CASCADE,
+  user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  type VARCHAR(20) CHECK (type IN ('like','love','support')),
+  created_at TIMESTAMP DEFAULT NOW(),
+  UNIQUE(post_id, user_id)
+);
+
+-- Mood entries (one per day per user)
+CREATE TABLE mood_entries (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  mood VARCHAR(20) NOT NULL,
+  recorded_at DATE DEFAULT CURRENT_DATE,
+  UNIQUE(user_id, recorded_at)
+);
+
+-- Saved posts (bookmarks)
+CREATE TABLE saved_posts (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  post_id INTEGER REFERENCES posts(id) ON DELETE CASCADE,
+  created_at TIMESTAMP DEFAULT NOW(),
+  UNIQUE(user_id, post_id)
+);
+
+-- Notifications
+CREATE TABLE notifications (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  type VARCHAR(50) NOT NULL,
+  message TEXT NOT NULL,
+  related_post_id INTEGER REFERENCES posts(id) ON DELETE SET NULL,
+  read BOOLEAN DEFAULT false,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Support conversations
+CREATE TABLE support_conversations (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Support messages
+CREATE TABLE support_messages (
+  id SERIAL PRIMARY KEY,
+  conversation_id INTEGER REFERENCES support_conversations(id) ON DELETE CASCADE,
+  sender_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  content TEXT NOT NULL,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Professionals
+CREATE TABLE professionals (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER REFERENCES users(id) ON DELETE CASCADE UNIQUE,
+  title VARCHAR(100),
+  experience_years INTEGER,
+  consultation_fee DECIMAL(10,2),
+  bio TEXT,
+  specializations TEXT[] DEFAULT '{}',
+  available_days TEXT[] DEFAULT '{}',
+  languages TEXT[] DEFAULT '{}',
+  session_type VARCHAR(30),
+  rating DECIMAL(3,1) DEFAULT 0
+);
+
+-- Bookings
+CREATE TABLE bookings (
+  id SERIAL PRIMARY KEY,
+  student_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  professional_id INTEGER REFERENCES professionals(id) ON DELETE CASCADE,
+  scheduled_date TIMESTAMP,
+  status VARCHAR(20) DEFAULT 'pending',
+  booked_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Reports
+CREATE TABLE reports (
+  id SERIAL PRIMARY KEY,
+  reporter_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  post_id INTEGER REFERENCES posts(id) ON DELETE CASCADE,
+  reason TEXT,
+  status VARCHAR(20) DEFAULT 'pending',
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Password resets
+CREATE TABLE password_resets (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  token VARCHAR(255) UNIQUE NOT NULL,
+  expires_at TIMESTAMP NOT NULL,
+  used BOOLEAN DEFAULT false,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Crisis keywords
+CREATE TABLE crisis_keywords (
+  id SERIAL PRIMARY KEY,
+  keyword VARCHAR(100) UNIQUE NOT NULL
+);
+
+-- Bans log
+CREATE TABLE bans (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  admin_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  reason TEXT,
+  banned_until TIMESTAMP,
+  created_at TIMESTAMP DEFAULT NOW()
+);
